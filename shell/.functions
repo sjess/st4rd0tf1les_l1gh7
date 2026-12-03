@@ -63,27 +63,33 @@ dri() { docker rmi $(docker images -q); }
 
 # Make Database
 dmdb() {
-   echo "Type name of container [novagraphix-mysql57]:"
+   echo "Type name of container [mysql84]:"
    read container
-   container=${container:-novagraphix-mysql57}
+   container=${container:-mysql84}
 
-   echo "Type name of volume [mysql57-data]:"
+   echo "Type name of volume [mysql84-data]:"
    read volume
-   volume=${volume:-mysql57-data}
+   volume=${volume:-mysql84-data}
 
-   echo "Type name of mysql-image from docker [mysql:5.7]:"
+   echo "Type name of mysql-image from docker [mysql:8.4]:"
    read image
-   image=${image:-mysql:5.7}
+   image=${image:-mysql:8.4}
 
    echo "Type port [3306]:"
    read port
    port=${port:-3306}
 
-   docker run --restart always --name $container -v $volume:/var/lib/mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=true -p $port:3306 -d $image
+   # MySQL 8.4: mysql_native_password ist standardmaessig aus; einschalten und fuer root verwenden
+   local args=""
+   case $image in
+      mysql:8.4*) args="--mysql-native-password=ON --authentication-policy=mysql_native_password" ;;
+   esac
+
+   docker run --restart always --name $container -v $volume:/var/lib/mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=true -p $port:3306 -d $image $args
 }
 
 dmysql() {
-   docker run --restart always --name novagraphix-mysql57 -v mysql57-data:/var/lib/mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=true -p 3306:3306 -d mysql:5.7
+   docker run --restart always --name mysql84 -v mysql84-data:/var/lib/mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=true -p 3306:3306 -d mysql:8.4 --mysql-native-password=ON --authentication-policy=mysql_native_password
 }
 
 dapache() {
@@ -112,7 +118,7 @@ dbr() {
         * ) echo "Please answer yes or no.";;
     esac
 
-    printf "Type name of volume [mysql57-data]:"; volume=$(getvolume);
+    printf "Type name of volume [mysql84-data]:"; volume=$(getvolume);
 
     docker run --rm -v $volume:/var/lib/mysql -v /c/users/s.jess/Google\ Drive/WSL\ Backup/:/backup alpine sh -c "rm -rf /var/lib/mysql/* ; tar -C /var/lib/mysql/ -xjf /backup/$volume.tar.bz2"
 }
@@ -121,9 +127,9 @@ dbr() {
 dbu() {
    echo "List of Volumes"
    dvl
-   echo "Type name of backup without extensions [myqsl57-data]:"
+   echo "Type name of backup without extensions [mysql84-data]:"
    read backup
-   backup=${backup:-mysql57-data}
+   backup=${backup:-mysql84-data}
    docker run --rm -v $backup:/var/lib/mysql -v /c/users/s.jess/Google\ Drive/WSL\ Backup/:/backup alpine tar -cjf /backup/$backup.tar.bz2 -C /var/lib/mysql ./
 }
 
@@ -137,7 +143,7 @@ dsr() {
 
 getvolume() {
    read volume
-   volume=${volume:-mysql57-data}
+   volume=${volume:-mysql84-data}
    echo $volume
 }
 
